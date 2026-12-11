@@ -1,8 +1,62 @@
-from dataclasses import dataclass
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass, fields, is_dataclass
 from enum import Enum
-from typing import Optional, List
+from types import NoneType, UnionType
+from typing import Optional, List, Union, get_args, get_origin, get_type_hints
 
-from dataclasses_json import dataclass_json, LetterCase
+
+def _camel(name: str) -> str:
+    first, *rest = name.split("_")
+    return first + "".join(word.capitalize() for word in rest)
+
+
+def _encode(value):
+    if is_dataclass(value):
+        return {_camel(f.name): _encode(getattr(value, f.name)) for f in fields(value)}
+    if isinstance(value, list):
+        return [_encode(item) for item in value]
+    return value
+
+
+def _decode(tp, value):
+    if value is None:
+        return None
+    if get_origin(tp) in (Union, UnionType):
+        members = [arg for arg in get_args(tp) if arg is not NoneType]
+        if len(members) != 1:
+            return value
+        tp, = members
+    if get_origin(tp) is list and get_args(tp):
+        item_tp, = get_args(tp)
+        return [_decode(item_tp, item) for item in value]
+    if isinstance(tp, type) and issubclass(tp, _CamelCaseJson):
+        return tp.from_dict(value)
+    if isinstance(tp, type) and issubclass(tp, Enum):
+        return tp(value)
+    return value
+
+
+class _CamelCaseJson:
+    def to_dict(self, encode_json=False) -> dict:
+        return _encode(self)
+
+    @classmethod
+    def from_dict(cls, kvs: dict, *, infer_missing=False):
+        if isinstance(kvs, cls):
+            return kvs
+        if not isinstance(kvs, Mapping):
+            raise TypeError(f"{cls.__name__}.from_dict expects a mapping, got {type(kvs).__name__}")
+        hints = get_type_hints(cls)
+        values = {f.name: kvs[key] for f in fields(cls) if f.init for key in (f.name, _camel(f.name)) if key in kvs}
+        return cls(**{name: _decode(hints[name], value) for name, value in values.items()})
+
+    def to_json(self, **kwargs) -> str:
+        return json.dumps(self.to_dict(), **kwargs)
+
+    @classmethod
+    def from_json(cls, s, *, infer_missing=False, **kwargs):
+        return cls.from_dict(json.loads(s, **kwargs))
 
 
 class ResourceInclusionType(str, Enum):
@@ -38,9 +92,8 @@ class DataMaskType(str, Enum):
     CUSTOM = "CUSTOM"
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
 @dataclass
-class ValidityPeriod:
+class ValidityPeriod(_CamelCaseJson):
     # format: yyyy/MM/dd HH:mm:ss
     start_time: str = None
     # format: yyyy/MM/dd HH:mm:ss
@@ -49,9 +102,8 @@ class ValidityPeriod:
     time_zone: str = "Universal"
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
 @dataclass
-class AccessPolicyResource:
+class AccessPolicyResource(_CamelCaseJson):
     databases: List[str] = None
     databases_inclusion_type: ResourceInclusionType = ResourceInclusionType.INCLUDE
     tables: List[str] = None
@@ -60,18 +112,16 @@ class AccessPolicyResource:
     columns_inclusion_type: ResourceInclusionType = ResourceInclusionType.INCLUDE
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
 @dataclass
-class AccessPolicyItem:
+class AccessPolicyItem(_CamelCaseJson):
     users: Optional[List[str]] = None
     groups: Optional[List[str]] = None
     roles: Optional[List[str]] = None
     accesses: List[AccessType] = None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
 @dataclass
-class AccessPolicyView:
+class AccessPolicyView(_CamelCaseJson):
     id: Optional[int] = None
     is_enabled: bool = True
 
@@ -87,27 +137,24 @@ class AccessPolicyView:
     deny_exceptions: Optional[List[AccessPolicyItem]] = None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
 @dataclass
-class DataMaskPolicyResource:
+class DataMaskPolicyResource(_CamelCaseJson):
     database: str = None
     table: str = None
     column: str = None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
 @dataclass
-class DataMaskPolicyItem:
-    data_mask_type: str = None,
+class DataMaskPolicyItem(_CamelCaseJson):
+    data_mask_type: str = None
     data_mask_custom_expr: Optional[str] = None
     users: Optional[List[str]] = None
     groups: Optional[List[str]] = None
     roles: Optional[List[str]] = None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
 @dataclass
-class DataMaskPolicyView:
+class DataMaskPolicyView(_CamelCaseJson):
     id: Optional[int] = None
     is_enabled: bool = True
 
@@ -120,25 +167,22 @@ class DataMaskPolicyView:
     data_mask_policy_items: List[DataMaskPolicyItem] = None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
 @dataclass
-class RowFilterPolicyItem:
+class RowFilterPolicyItem(_CamelCaseJson):
     filter_expr: str = None
     users: Optional[List[str]] = None
     groups: Optional[List[str]] = None
     roles: Optional[List[str]] = None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
 @dataclass
-class RowFilterPolicyResource:
+class RowFilterPolicyResource(_CamelCaseJson):
     database: str = None
     table: str = None
 
 
-@dataclass_json(letter_case=LetterCase.CAMEL)
 @dataclass
-class RowFilterPolicyView:
+class RowFilterPolicyView(_CamelCaseJson):
     id: Optional[int] = None
     is_enabled: bool = True
 
