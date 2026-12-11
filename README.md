@@ -146,7 +146,7 @@ masking_policies = security_client.get_masking_policies()
 filter_policies = security_client.get_filter_policies()
 ```
 
-The client manages global policies through the admin data security API at `{host}/api/v1/admin/data-security`, which needs IOMETE 3.1.0 or later. From IOMETE 4.0.3, policies owned by a domain are not visible here. `domain` is accepted for backward compatibility and ignored.
+The client manages policies through the admin data security API at `{host}/api/v1/admin/data-security`, which needs IOMETE 3.1.0 or later. Policies are not scoped to a domain, so `domain` is accepted for backward compatibility and ignored.
 
 The token owner must be a super admin or hold the Data Security and Audit Manager admin role (on 3.1.0, any admin user works). From IOMETE 4.0.0, Read-Only Admins can also call the get methods.
 

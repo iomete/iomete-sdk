@@ -20,7 +20,7 @@ class DataSecurityApiClient:
 
     def __post_init__(self):
         if self.domain is not None:
-            warnings.warn("DataSecurityApiClient ignores 'domain'; it manages global policies through the admin API",
+            warnings.warn("DataSecurityApiClient ignores 'domain'; data security policies are not scoped to a domain",
                           FutureWarning, stacklevel=3)
         self.api_utils = APIUtils(self.api_key)
 
