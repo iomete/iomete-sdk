@@ -33,7 +33,10 @@ def _decode(tp, value):
     if isinstance(tp, type) and issubclass(tp, _CamelCaseJson):
         return tp.from_dict(value)
     if isinstance(tp, type) and issubclass(tp, Enum):
-        return tp(value)
+        try:
+            return tp(value)
+        except ValueError:
+            return value
     return value
 
 
@@ -79,6 +82,11 @@ class AccessType(str, Enum):
     READ = "READ"
     WRITE = "WRITE"
     REFRESH = "REFRESH"
+    INSERT = "INSERT"
+    DELETE = "DELETE"
+    CREATE_DATABASE = "CREATE_DATABASE"
+    DROP_DATABASE = "DROP_DATABASE"
+    ALTER_DATABASE = "ALTER_DATABASE"
 
 
 class DataMaskType(str, Enum):
@@ -146,11 +154,12 @@ class DataMaskPolicyResource(_CamelCaseJson):
 
 @dataclass
 class DataMaskPolicyItem(_CamelCaseJson):
-    data_mask_type: str = None
+    data_mask_type: DataMaskType = DataMaskType.MASK
     data_mask_custom_expr: Optional[str] = None
     users: Optional[List[str]] = None
     groups: Optional[List[str]] = None
     roles: Optional[List[str]] = None
+    data_mask_condition_expr: Optional[str] = None
 
 
 @dataclass

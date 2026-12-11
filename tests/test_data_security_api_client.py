@@ -6,15 +6,14 @@ from iomete_sdk.security import DataSecurityApiClient
 from iomete_sdk.security.policy_models import AccessPolicyView, DataMaskPolicyView, RowFilterPolicyView, \
     DataMaskPolicyItem, RowFilterPolicyItem, AccessPolicyResource, AccessType, AccessPolicyItem, DataMaskPolicyResource, \
     RowFilterPolicyResource, ValidityPeriod, ResourceInclusionType
-from tests import TEST_TOKEN, TEST_HOST, TEST_DOMAIN
+from tests import TEST_TOKEN, TEST_HOST
 
 
 class TestDataSecurityApiClient(unittest.TestCase):
     def setUp(self):
         self.client = DataSecurityApiClient(
             host=TEST_HOST,
-            api_key=TEST_TOKEN,
-            domain=TEST_DOMAIN
+            api_key=TEST_TOKEN
         )
         self.policy_suffix = f"iomete-sdk-{uuid.uuid4().hex}-"
 
