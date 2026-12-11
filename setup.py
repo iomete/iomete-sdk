@@ -26,7 +26,7 @@ setup(
         'dev': ['pytest']
     },
     install_requires=[
-        "requests==2.34.2",
+        "requests>=2.33.0,<3",
     ],
     classifiers=[
         "Development Status :: 5 - Production/Stable",
