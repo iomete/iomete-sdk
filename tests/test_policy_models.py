@@ -57,12 +57,13 @@ class TestPolicyModels(unittest.TestCase):
             "priority": "NORMAL",
             "resources": [{"database": "db", "table": "t", "column": "c"}],
             "dataMaskPolicyItems": [{"dataMaskType": "CUSTOM", "dataMaskCustomExpr": "upper({col})",
-                                     "users": None, "groups": None, "roles": ["r"]}]
+                                     "users": None, "groups": None, "roles": ["r"], "dataMaskConditionExpr": None}]
         })
 
-    def test_masking_policy_item_defaults_to_none_mask_type(self):
+    def test_masking_policy_item_defaults_to_mask_type(self):
         self.assertEqual(DataMaskPolicyItem().to_dict(), {
-            "dataMaskType": None, "dataMaskCustomExpr": None, "users": None, "groups": None, "roles": None
+            "dataMaskType": "MASK", "dataMaskCustomExpr": None, "users": None, "groups": None, "roles": None,
+            "dataMaskConditionExpr": None
         })
 
     def test_filter_policy_to_dict(self):
@@ -117,6 +118,37 @@ class TestPolicyModels(unittest.TestCase):
             resources=[DataMaskPolicyResource(database="db", table="t", column="c")],
             data_mask_policy_items=[DataMaskPolicyItem(data_mask_type="MASK_HASH", users=["u"])]
         ))
+
+    def test_masking_policy_condition_expr_round_trip(self):
+        payload = {"dataMaskPolicyItems": [{"dataMaskType": "MASK", "dataMaskConditionExpr": "{col} > 0"}]}
+
+        policy = DataMaskPolicyView.from_dict(payload)
+
+        self.assertEqual(policy.data_mask_policy_items[0].data_mask_condition_expr, "{col} > 0")
+        self.assertEqual(policy.to_dict()["dataMaskPolicyItems"][0]["dataMaskConditionExpr"], "{col} > 0")
+
+    def test_access_policy_from_dict_decodes_all_server_access_types(self):
+        values = ["ALL", "CREATE_DATABASE", "DROP_DATABASE", "ALTER_DATABASE", "CREATE", "DROP", "ALTER", "SELECT",
+                  "INSERT", "UPDATE", "DELETE", "READ", "WRITE", "REFRESH"]
+
+        item = AccessPolicyItem.from_dict({"accesses": values})
+
+        self.assertEqual(item.accesses, [AccessType(value) for value in values])
+        for access in item.accesses:
+            self.assertIsInstance(access, AccessType)
+
+    def test_from_dict_keeps_unknown_enum_values(self):
+        payload = {"priority": "URGENT", "allowPolicyItems": [{"accesses": ["SELECT", "FUTURE_ACCESS"]}]}
+
+        policy = AccessPolicyView.from_dict(payload)
+
+        self.assertEqual(policy.priority, "URGENT")
+        self.assertNotIsInstance(policy.priority, PolicyPriority)
+        self.assertEqual(policy.allow_policy_items[0].accesses, [AccessType.SELECT, "FUTURE_ACCESS"])
+        self.assertIsInstance(policy.allow_policy_items[0].accesses[0], AccessType)
+        self.assertNotIsInstance(policy.allow_policy_items[0].accesses[1], AccessType)
+        self.assertEqual(policy.to_dict()["priority"], "URGENT")
+        self.assertEqual(policy.to_dict()["allowPolicyItems"][0]["accesses"], ["SELECT", "FUTURE_ACCESS"])
 
     def test_filter_policy_from_dict(self):
         policy = RowFilterPolicyView.from_dict({

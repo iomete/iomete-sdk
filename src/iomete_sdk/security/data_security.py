@@ -1,5 +1,6 @@
 import logging
-from dataclasses import dataclass
+import warnings
+from dataclasses import dataclass, field
 from typing import List
 
 from iomete_sdk.api_utils import ClientError, APIUtils
@@ -11,17 +12,20 @@ class DataSecurityApiClient:
     logger = logging.getLogger('DataSecurityApiClient')
 
     host: str
-    api_key: str
-    domain: str
+    api_key: str = field(repr=False)
+    domain: str = None
 
     data_security_endpoint: str = None
     api_utils: APIUtils = None
 
     def __post_init__(self):
+        if self.domain is not None:
+            warnings.warn("DataSecurityApiClient ignores 'domain'; data security policies are not scoped to a domain",
+                          FutureWarning, stacklevel=3)
         self.api_utils = APIUtils(self.api_key)
 
         self.logger.debug(f"Host: {self.host}")
-        self.data_security_endpoint = f"{self.host}/api/v1/domains/{self.domain}/data-security"
+        self.data_security_endpoint = f"{self.host}/api/v1/admin/data-security"
 
     def create_access_policy(self, policy: AccessPolicyView) -> AccessPolicyView:
         data = self.api_utils.call(method="POST",
