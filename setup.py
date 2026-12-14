@@ -2,7 +2,7 @@ import os
 from distutils.core import setup
 
 package_name = "iomete_sdk"
-package_version = "3.1.1"
+package_version = "3.2.0"
 
 description = """IOMETE SDK for Python."""
 
@@ -26,8 +26,7 @@ setup(
         'dev': ['pytest']
     },
     install_requires=[
-        "requests==2.34.2",
-        "dataclasses-json==0.6.7",
+        "requests>=2.33.0,<3",
     ],
     classifiers=[
         "Development Status :: 5 - Production/Stable",
